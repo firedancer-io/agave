@@ -8,7 +8,7 @@ use {
     std::{collections::HashMap, sync::LazyLock},
 };
 
-const fn feature_u64(feature: &Pubkey) -> u64 {
+pub const fn feature_u64(feature: &Pubkey) -> u64 {
     let feature_id = feature.to_bytes();
     feature_id[0] as u64
         | (feature_id[1] as u64) << 8

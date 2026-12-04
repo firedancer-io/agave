@@ -936,4 +936,65 @@ mod tests {
         assert_eq!(writable_account_lamports(&result, &sender), Some(899985));
         assert_eq!(writable_account_lamports(&result, &recipient), Some(900015));
     }
+
+    #[test]
+    fn test_v1_transfer() {
+        let [(program_id, program), (program_data_id, program_data)] =
+            deploy_program("simple-transfer");
+        let fee_payer = Pubkey::new_unique();
+        let sender = Pubkey::new_unique();
+        let recipient = Pubkey::new_unique();
+        let (blockhash_queue, recent_blockhash) = proto_blockhash_queue();
+
+        let message = VersionedMessage::V0(v0::Message {
+            header: MessageHeader {
+                num_required_signatures: 2,
+                num_readonly_signed_accounts: 0,
+                num_readonly_unsigned_accounts: 1,
+            },
+            account_keys: vec![fee_payer, sender, recipient, program_id, Pubkey::default()],
+            recent_blockhash,
+            instructions: vec![CompiledInstruction {
+                program_id_index: 3,
+                accounts: vec![1, 2, 4],
+                data: vec![0, 0, 0, 0, 0, 0, 0, 10],
+            }],
+            address_table_lookups: vec![],
+        });
+        let transaction = VersionedTransaction {
+            signatures: vec![Signature::default(), Signature::default()],
+            message,
+        };
+
+        let accounts = vec![
+            (fee_payer, empty_account(10000000)),
+            (recipient, empty_account(900000)),
+            (sender, empty_account(900000)),
+            (program_id, program),
+            (program_data_id, program_data),
+            system_program_account(),
+            clock_sysvar_account(),
+            epoch_schedule_sysvar_account(),
+            rent_sysvar_account(),
+            slot_hashes_sysvar_account(),
+        ];
+
+        // The helpers build a v0 fixture. Mark it v1 and set both limits,
+        // because a missing limit means 0 in v1.
+        let mut context = txn_context(accounts, transaction, blockhash_queue);
+        let message = context.tx.as_mut().unwrap().message.as_mut().unwrap();
+        message.version = protosol::protos::TransactionVersion::V1 as i32;
+        message.v1_config = Some(protosol::protos::TransactionConfig {
+            priority_fee: None,
+            compute_unit_limit: Some(200_000),
+            loaded_accounts_data_size_limit: Some(64 * 1024 * 1024),
+            heap_size: Some(64 * 1024),
+        });
+
+        let result = execute_txn_proto(&context);
+
+        assert_executed_ok(&result);
+        assert_eq!(writable_account_lamports(&result, &sender), Some(899990));
+        assert_eq!(writable_account_lamports(&result, &recipient), Some(900010));
+    }
 }
