@@ -52,6 +52,7 @@ ffi = [
     "dep:agave-conformance-ffi",
     "dep:prost",
     "dep:protosol",
+    "dep:solana-svm-conformance",
     "agave-unstable-api",
     "solana-svm/conformance",
 ]
@@ -95,6 +96,7 @@ solana-sdk-ids = { workspace = true }
 solana-signature = { workspace = true }
 solana-stake-interface = { workspace = true }
 solana-svm = { workspace = true }
+solana-svm-conformance = { path = "../svm-conformance", default-features = false, features = ["ffi"], optional = true }
 solana-svm-timings = { workspace = true }
 solana-transaction = { workspace = true }
 solana-transaction-error = { workspace = true }

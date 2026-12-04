@@ -860,6 +860,8 @@ mod tests {
             version: VoteAccountVersion::V3 as i32,
             inflation_rewards_collector: vec![],
             block_revenue_collector: vec![],
+            block_revenue_commission_bps: 0,
+            pending_delegator_rewards: 0,
         }
     }
 

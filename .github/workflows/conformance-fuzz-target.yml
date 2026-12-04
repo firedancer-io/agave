@@ -1,0 +1,78 @@
+name: Conformance fuzz target
+
+on:
+  pull_request:
+    branches:
+      - agave-v*
+  push:
+    branches:
+      - agave-v*
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: check lints and clippy
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check lints and clippy
+        shell: bash
+        run: |
+          source ci/rust-version.sh all
+          packages="-p agave-conformance -p agave-conformance-ffi -p solana-svm-conformance"
+          cd dev-bins
+          cargo "+$rust_nightly" fmt $packages -- --check
+          cargo clippy --locked $packages --all-targets -- --deny=warnings
+
+  test:
+    name: cargo test
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Run cargo test
+        shell: bash
+        run: |
+          source ci/rust-version.sh stable
+          make -C conformance test CARGO='cargo --locked'
+
+  build-shared-objects:
+    name: build shared objects
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Build shared objects
+        shell: bash
+        run: |
+          source ci/rust-version.sh stable
+          make -C conformance shared_obj_hfuzz CARGO='cargo --locked'
+
+  test-vectors:
+    name: run test vectors
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Run test-vectors
+        shell: bash
+        run: |
+          source ci/rust-version.sh stable
+          ci/download-test-vectors.sh
+          make -C conformance test_vectors
