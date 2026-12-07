@@ -1,0 +1,108 @@
+name: Conformance fuzz target
+
+on:
+  pull_request:
+    branches:
+      - agave-v*
+  push:
+    branches:
+      - agave-v*
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: check lints and clippy
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@263313d2989f864a2b8613f97277288638e7d8f8  # 1.99.1
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          workspaces: dev-bins
+          cache-all-crates: true
+
+      - name: Check lints and clippy
+        shell: bash
+        run: |
+          source ci/rust-version.sh all
+          packages="-p agave-conformance -p agave-conformance-ffi -p solana-svm-conformance"
+          cd dev-bins
+          cargo "+$rust_nightly" fmt $packages -- --check
+          cargo clippy --locked $packages --all-targets -- --deny=warnings
+
+  test:
+    name: cargo test
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@263313d2989f864a2b8613f97277288638e7d8f8  # 1.99.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          workspaces: dev-bins
+          cache-all-crates: true
+
+      - name: Run cargo test
+        shell: bash
+        run: |
+          source ci/rust-version.sh stable
+          make -C conformance test CARGO='cargo --locked'
+
+  build-shared-objects:
+    name: build shared objects
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@263313d2989f864a2b8613f97277288638e7d8f8  # 1.99.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          workspaces: dev-bins -> ../conformance/target/hfuzz
+          cache-all-crates: true
+
+      - name: Build shared objects
+        shell: bash
+        run: |
+          source ci/rust-version.sh stable
+          make -C conformance shared_obj_hfuzz CARGO='cargo --locked'
+
+  test-vectors:
+    name: run test vectors
+    if: github.repository_owner == 'firedancer-io'
+    runs-on:
+      - self-hosted
+      - 512G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@263313d2989f864a2b8613f97277288638e7d8f8  # 1.99.1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          workspaces: dev-bins
+          cache-all-crates: true
+
+      - name: Run test-vectors
+        shell: bash
+        run: |
+          source ci/rust-version.sh stable
+          ci/download-test-vectors.sh
+          make -C conformance test_vectors
