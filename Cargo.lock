@@ -11706,7 +11706,6 @@ dependencies = [
 name = "solana-vote-program"
 version = "4.5.0-beta.0"
 dependencies = [
- "agave-feature-set",
  "agave-logger",
  "arbitrary",
  "assert_matches",
