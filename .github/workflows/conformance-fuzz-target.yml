@@ -3,10 +3,10 @@ name: Conformance fuzz target
 on:
   pull_request:
     branches:
-      - agave-v*
+      - master
   push:
     branches:
-      - agave-v*
+      - master
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
