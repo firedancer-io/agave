@@ -241,6 +241,7 @@ pub fn execute_shred_parse(ctx: &ShredParseContext) -> ShredParseEffects {
 
         let mut expected_index = 0u32;
         let mut prev_merkle_root: Option<Vec<u8>> = None;
+        let mut ends_batch = false;
         for (fec_set_index, mut group) in by_fec {
             if group.len() != DATA_SHREDS_PER_FEC_BLOCK || fec_set_index != expected_index {
                 break;
@@ -287,7 +288,11 @@ pub fn execute_shred_parse(ctx: &ShredParseContext) -> ShredParseEffects {
                 num_coding_shreds: CODING_SHREDS_PER_FEC_BLOCK as u32,
             });
 
-            root_id = root_id.or_else(|| root_block_id(first, parent, root_slot));
+            // An UpdateParent counts only when the set before it ends a batch.
+            if fec_set_index == 0 || ends_batch {
+                root_id = root_id.or_else(|| root_block_id(first, parent, root_slot));
+            }
+            ends_batch = group.last().is_some_and(Shred::data_complete);
             if group.last().is_some_and(Shred::last_in_slot) {
                 whole.push((slot, parent));
                 break;
