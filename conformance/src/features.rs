@@ -45,7 +45,6 @@ static HARDCODED_FEATURES: &[u64] = feature_list![
     stake_merge_with_unmatched_credits_observed,
     curve25519_syscall_enabled,
     versioned_tx_message_enabled,
-    libsecp256k1_fail_on_bad_count,
     libsecp256k1_fail_on_bad_count2,
     instructions_sysvar_owned_by_sysvar,
     stake_program_advance_activating_credits_observed,
