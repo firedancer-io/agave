@@ -39,3 +39,19 @@ pub fn feature_set_from_proto(value: &ProtoFeatureSet) -> FeatureSet {
     }
     FeatureSet::new(active, inactive)
 }
+
+#[cfg(test)]
+mod tests {
+    use {super::*, std::collections::HashSet};
+
+    #[test]
+    fn test_feature_ids_are_unique() {
+        let mut seen = HashSet::new();
+        for (pubkey, name) in FEATURE_NAMES.iter() {
+            assert!(
+                seen.insert(feature_u64(pubkey)),
+                "{name} ({pubkey}) shares its first 8 bytes with another feature",
+            );
+        }
+    }
+}

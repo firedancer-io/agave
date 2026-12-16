@@ -5993,7 +5993,7 @@ fn test_bank_hash_deterministic_with_stakes_cache() {
 
     assert_eq!(
         bank2.hash().to_string(),
-        "AX81kp8UhwbRDokhJZvz2hTuVAgaMjCERoekZve2iK4U",
+        "AYG6FyDWmyme1UTVdwiRH2LLjisnFkCkpLEkqKbuDBHS",
     );
 }
 
@@ -6511,9 +6511,7 @@ fn test_reconfigure_token2_native_mint() {
 
 #[test]
 fn test_compute_active_feature_set() {
-    let test_feature = "TestFeature11111111111111111111111111111111"
-        .parse::<Pubkey>()
-        .unwrap();
+    let test_feature = feature_set::disable_sbpf_v0_execution::id();
     let (mut genesis_config, _mint_keypair) = create_genesis_config(100_000);
     genesis_config.accounts.remove(&test_feature).unwrap();
     let (bank0, _bank_forks) = Bank::new_with_bank_forks_for_tests(&genesis_config);
