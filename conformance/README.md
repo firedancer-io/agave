@@ -27,7 +27,10 @@ make shared_obj_hfuzz
 ## Feature lists
 
 The lists live in `src/features.rs`. `HARDCODED_FEATURES` are always
-on. `SUPPORTED_FEATURES` are the ones the fuzzer may turn on or off.
+on. `SUPPORTED_FEATURES` are the ones the fuzzer may turn on or off:
+every feature in `agave_feature_set::FEATURE_NAMES` that is not
+hardcoded. A new feature gate is supported automatically; add it to
+`HARDCODED_FEATURES` to pin it on instead.
 
 ## Test vectors
 

@@ -1,7 +1,11 @@
 //! Feature lists for the fuzzer.  `HARDCODED_FEATURES` are always on.
-//! `SUPPORTED_FEATURES` are the ones the fuzzer may turn on or off.
+//! `SUPPORTED_FEATURES` are the ones the fuzzer may turn on or off:
+//! every feature in `agave_feature_set::FEATURE_NAMES` that is not
+//! hardcoded.
 
-use {agave_feature_set::*, solana_svm::conformance::feature_set::feature_u64};
+use {
+    agave_feature_set::*, solana_svm::conformance::feature_set::feature_u64, std::sync::LazyLock,
+};
 
 // Turns a list of feature names into a list of feature ids.
 macro_rules! feature_list {
@@ -270,57 +274,17 @@ static HARDCODED_FEATURES: &[u64] = feature_list![
     relax_post_exec_min_balance_check,
 ];
 
-static SUPPORTED_FEATURES: &[u64] = feature_list![
-    // zk_token_sdk_enabled, // NOT supported in fd
-    // stake_raise_minimum_delegation_to_1_sol, // NOT impl in fd
-    // stake_minimum_delegation_for_rewards, // reverted in agave
-    // increase_tx_account_lock_limit, // abandoned
-    // deplete_cu_meter_on_vm_failure, // NOT GOOD FOR FUZZING
-    // remaining_compute_units_syscall_enabled, // NOT impl in fd
-    // chained_merkle_conflict_duplicate_proofs, // NOT impl in fd
-    deprecate_legacy_vote_ixs,
-    // disable_sbpf_v0_execution, // test only (revist for vm v3)
-    // reenable_sbpf_v0_execution, // test only (revist for vm v3)
-    verify_retransmitter_signature,
-    // vote_only_retransmitter_signed_fec_sets, // reverted in agave
-    // enable_extend_program_checked,  // was un-keyed https://github.com/anza-xyz/agave/pull/11686
-    // enshrine_slashing_program, // removed in Agave 4.2
-    raise_cpi_nesting_limit_to_8,
-    // enable_loader_v4,
-    relax_programdata_account_check_migration,
-    create_account_allow_prefund,
-    block_revenue_sharing,
-    direct_account_pointers_in_program_input,
-    enable_sha512_syscall,
-    disable_sbpf_v0_v1_v2_deployment,
-    set_lamports_per_byte_to_6333,
-    set_lamports_per_byte_to_5080,
-    set_lamports_per_byte_to_2575,
-    set_lamports_per_byte_to_1322,
-    set_lamports_per_byte_to_696,
-    set_lamports_per_byte_to_6960,
-    reduce_slot_time_to_350ms,
-    reduce_slot_time_to_300ms,
-    reduce_slot_time_to_250ms,
-    reduce_slot_time_to_200ms,
-    relax_fee_payer_constraint,
-    invoke_signed_v2,
-    replace_ata_with_p_ata,
-    remove_runtime_float_ops,
-    loader_v3_remove_extend_program,
-    core_bpf_hash_validation,
-    secp256r1_syscall_enabled,
-    loader_v3_allow_prefunded_programdata,
-    pass_input_metadata_in_vm_r3_r5,
-    single_program_runtime_environment,
-    unbound_loader_v3_instruction_data,
-    early_instruction_trace_overflow_detection,
-    double_disinflation_rate,
-    increase_tx_v1_account_lock_limit,
-    stricter_shred_validation,
-    alpenglow_fast_leader_handover,
-    loader_v3_set_program_data_to_elf_length,
-];
+// Every feature the feature set knows about that is not hardcoded.
+// Sorted, because `FEATURE_NAMES` has no stable iteration order.
+static SUPPORTED_FEATURES: LazyLock<Vec<u64>> = LazyLock::new(|| {
+    let mut features: Vec<u64> = FEATURE_NAMES
+        .keys()
+        .map(feature_u64)
+        .filter(|feature| !HARDCODED_FEATURES.contains(feature))
+        .collect();
+    features.sort_unstable();
+    features
+});
 
 #[repr(C)]
 pub struct SolCompatFeatures {
@@ -334,15 +298,38 @@ pub struct SolCompatFeatures {
 unsafe impl Send for SolCompatFeatures {}
 unsafe impl Sync for SolCompatFeatures {}
 
-static FEATURES: SolCompatFeatures = SolCompatFeatures {
+static FEATURES: LazyLock<SolCompatFeatures> = LazyLock::new(|| SolCompatFeatures {
     struct_size: std::mem::size_of::<SolCompatFeatures>() as u64,
     hardcoded_features: HARDCODED_FEATURES.as_ptr(),
     hardcoded_features_len: HARDCODED_FEATURES.len() as u64,
     supported_features: SUPPORTED_FEATURES.as_ptr(),
     supported_features_len: SUPPORTED_FEATURES.len() as u64,
-};
+});
 
 #[unsafe(no_mangle)]
 pub extern "C" fn sol_compat_get_features_v1() -> *const SolCompatFeatures {
-    &FEATURES
+    &*FEATURES
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_feature_lists_partition_feature_set() {
+        let mut all: Vec<u64> = FEATURE_NAMES.keys().map(feature_u64).collect();
+        all.sort_unstable();
+
+        // Every hardcoded feature must still exist in the feature set.
+        for feature in HARDCODED_FEATURES {
+            assert!(
+                all.contains(feature),
+                "unknown hardcoded feature {feature:#x}"
+            );
+        }
+
+        let mut lists = [HARDCODED_FEATURES, SUPPORTED_FEATURES.as_slice()].concat();
+        lists.sort_unstable();
+        assert_eq!(lists, all);
+    }
 }
