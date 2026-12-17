@@ -15,6 +15,8 @@ pub struct InstrEffects {
     pub custom_err: Option<u32>,
     pub resulting_accounts: Vec<(Pubkey, Account)>,
     pub cu_avail: u64,
+    #[cfg(feature = "conformance")]
+    pub depleted_units: u64,
     pub return_data: Vec<u8>,
     pub logs: Vec<String>,
 }
@@ -37,6 +39,7 @@ impl From<InstrEffects> for ProtoInstrEffects {
             custom_err,
             resulting_accounts,
             cu_avail,
+            depleted_units,
             return_data,
             ..
         } = value;
@@ -52,6 +55,7 @@ impl From<InstrEffects> for ProtoInstrEffects {
                 .map(account_to_proto)
                 .collect(),
             cu_avail,
+            depleted_units,
             return_data_hash: fd_hash_or_zero(&return_data),
         }
     }

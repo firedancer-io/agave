@@ -202,6 +202,7 @@ static HARDCODED_FEATURES: &[u64] = feature_list![
     migrate_config_program_to_core_bpf,
     migrate_address_lookup_table_program_to_core_bpf,
     migrate_stake_program_to_core_bpf,
+    deplete_cu_meter_on_vm_failure,
     disable_account_loader_special_case,
     remove_accounts_executable_flag_checks,
     accounts_lt_hash,
