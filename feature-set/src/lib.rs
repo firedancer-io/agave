@@ -482,10 +482,6 @@ pub mod versioned_tx_message_enabled {
     solana_pubkey::declare_id!("3KZZ6Ks1885aGBQ45fwRcPXVBCtzUvxhUTkwKMR41Tca");
 }
 
-pub mod libsecp256k1_fail_on_bad_count {
-    solana_pubkey::declare_id!("52oCWo3U9di8LdfjYFfGqg3ZvaCMLo8QFWxCA1uzPrfc");
-}
-
 pub mod libsecp256k1_fail_on_bad_count2 {
     solana_pubkey::declare_id!("54KAoNiUERNoWWUhTWWwXgym94gzoXFVnHyQwPA18V9A");
 }
@@ -1709,10 +1705,6 @@ pub static FEATURE_NAMES: LazyLock<AHashMap<Pubkey, &'static str>> = LazyLock::n
         (
             versioned_tx_message_enabled::id(),
             "enable versioned transaction message processing",
-        ),
-        (
-            libsecp256k1_fail_on_bad_count::id(),
-            "fail libsecp256k1_verify if count appears wrong",
         ),
         (
             libsecp256k1_fail_on_bad_count2::id(),
