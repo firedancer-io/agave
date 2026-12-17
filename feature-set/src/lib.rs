@@ -1188,7 +1188,7 @@ pub mod deprecate_legacy_vote_ixs {
 }
 
 pub mod disable_sbpf_v0_execution {
-    solana_pubkey::declare_id!("TestFeature11111111111111111111111111111111");
+    solana_pubkey::declare_id!("XTestFeature1111111111111111111111111111111");
 }
 
 pub mod reenable_sbpf_v0_execution {
